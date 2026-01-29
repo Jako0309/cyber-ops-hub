@@ -14,7 +14,20 @@
     Cross-Origin-Resource-Policy "same-origin"
   }
 
-  reverse_proxy app:3000
+  # API routes - proxy to backend
+  handle_path /api/* {
+    reverse_proxy backend-api:4000
+  }
+  
+  # Socket.IO routes
+  handle_path /socket.io/* {
+    reverse_proxy backend-api:4000
+  }
+
+  # Frontend routes - proxy to Next.js app
+  handle {
+    reverse_proxy frontend:3000
+  }
 
   log {
     output stdout

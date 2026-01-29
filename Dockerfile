@@ -24,15 +24,21 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN apk add --no-cache libc6-compat
 
+# Install production dependencies
+COPY package.json package-lock.json ./
+RUN npm install --omit=dev
+
 # Next.js standalone output
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
+
+# Drizzle migrations (runtime migrate)
+COPY --from=builder /app/drizzle ./drizzle
 
 # Runtime scripts (migration + sh entrypoint)
 COPY --from=builder /app/scripts ./scripts
 RUN chmod +x ./scripts/start.sh
 
 EXPOSE 3000
-CMD ["sh", "./scripts/start.sh"]
-
+CMD ["sh", "-c", "node scripts/migrate.js && node scripts/server.js"]

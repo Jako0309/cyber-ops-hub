@@ -1,4 +1,39 @@
 const { Pool } = require('pg');
+const fs = require('fs');
+const path = require('path');
+
+const { drizzle } = require('drizzle-orm/node-postgres');
+const { migrate } = require('drizzle-orm/node-postgres/migrator');
+
+function loadEnvFile(filename, { skipKeys = [] } = {}) {
+  const full = path.join(process.cwd(), filename);
+  if (!fs.existsSync(full)) return;
+  const content = fs.readFileSync(full, 'utf8');
+  const lines = content.split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const idx = trimmed.indexOf('=');
+    if (idx <= 0) continue;
+    const key = trimmed.slice(0, idx).trim();
+    if (!key) continue;
+    if (skipKeys.includes(key)) continue;
+    if (process.env[key] !== undefined) continue;
+    let value = trimmed.slice(idx + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    process.env[key] = value;
+  }
+}
+
+if (!process.env.DATABASE_URL) {
+  loadEnvFile('.env.local', { skipKeys: ['NODE_ENV'] });
+  if (!process.env.DATABASE_URL) loadEnvFile('.env', { skipKeys: ['NODE_ENV'] });
+}
 
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
@@ -35,21 +70,12 @@ async function main() {
 
   try {
     await connectWithRetry(pool, { attempts: 60, delayMs: 2000 });
+    const db = drizzle(pool);
 
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS __migrations (
-        id BIGSERIAL PRIMARY KEY,
-        name TEXT NOT NULL UNIQUE,
-        applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      );
-    `);
+    const migrationsFolder = path.join(__dirname, '..', 'drizzle');
+    await migrate(db, { migrationsFolder });
 
-    await pool.query(
-      `INSERT INTO __migrations (name) VALUES ($1) ON CONFLICT (name) DO NOTHING;`,
-      ['init'],
-    );
-
-    console.log('[migrate] ok');
+    console.log('[migrate] ok (drizzle)');
   } finally {
     await pool.end().catch(() => {});
   }

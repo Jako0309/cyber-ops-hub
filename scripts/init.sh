@@ -40,10 +40,14 @@ gen_password() {
 }
 
 echo "[init] project: $ROOT_DIR"
-printf "[init] 请输入 SERVER_IP（用于写入 .env，例如 192.168.1.10）："
-read -r SERVER_IP
-if [ -z "$SERVER_IP" ]; then
-  die "SERVER_IP 不能为空"
+if [ -z "${SERVER_IP:-}" ]; then
+  printf "[init] 请输入 SERVER_IP（用于写入 .env，例如 134.175.18.6）："
+  read -r SERVER_IP
+  if [ -z "$SERVER_IP" ]; then
+    die "SERVER_IP 不能为空"
+  fi
+else
+  echo "[init] SERVER_IP=$SERVER_IP (from env)"
 fi
 
 JWT_SECRET="$(gen_secret)"

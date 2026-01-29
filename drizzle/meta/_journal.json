@@ -1,0 +1,7 @@
+{
+  "entries": [
+    { "idx": 0, "when": 1769644800000, "tag": "0000_init", "breakpoints": true },
+    { "idx": 1, "when": 1769644801000, "tag": "0001_stream_version_idempotency", "breakpoints": true }
+  ]
+}
+
