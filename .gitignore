@@ -3,4 +3,5 @@ node_modules
 .env
 .env.*
 *.log
-
+cyber-ops-hub.tar
+cyber-ops-hub*.tar.gz

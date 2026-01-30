@@ -1,4 +1,13 @@
-## Cyber Ops Hub（Next.js 14 + App Router + TS）
+## SIEM - Security Information and Event Management（MVP）
+
+赛博风格安全信息与事件管理（SIEM）系统 MVP：Dashboard 总览、告警列表与详情、日志浏览、工单/威胁情报占位，适配敏捷运维场景。配色统一为赛博主题（`--siem-primary` / `--priority-*`）。
+
+**功能概览：**
+
+- **Dashboard**：告警与工单统计、优先级分布、风险资产、威胁行为者
+- **Alerts**：告警列表、优先级/状态/类型筛选、详情与时间线
+- **Logs**：日志流（按级别筛选）
+- **Incidents / Threat Intel**：占位页，后续迭代
 
 ### Docker 部署与使用
 
@@ -33,21 +42,18 @@ docker compose up -d --build
 | 方式 | 地址 | 说明 |
 |------|------|------|
 | 浏览器 | **http://localhost** | 通过 Caddy 反向代理（端口 80），访问前端页面 |
-| 健康检查 | `curl http://localhost/healthz` | 应返回 HTTP 200，JSON 中 `postgres.ok=true`、`redis.ok=true` |
+| 验证 | `curl -s -o /dev/null -w '%{http_code}' http://localhost` | 应返回 200 |
 
-**服务组成：**
+**服务组成（SIEM 单服务）：**
 
-- **Caddy**：对外 80/443，把请求转发到 frontend 和 backend-api
-- **frontend**：Next.js 应用（容器内 3000，不直接暴露）
-- **backend-api**：Express API（容器内 4000）
-- **postgres**：PostgreSQL 16
-- **redis**：Redis 7
+- **Caddy**：对外 80/443，把请求转发到 app
+- **app**：Next.js SIEM 应用（容器内 3000，含 /api/mock、Dashboard、Alerts、Logs）
 
 #### 三、页面没更新时（强制用最新代码）
 
-1. **强制重建前端镜像并重启**（不用缓存，确保用当前代码）：
+1. **强制重建应用镜像并重启**（不用缓存，确保用当前代码）：
    ```bash
-   docker compose build --no-cache frontend
+   docker compose build --no-cache app
    docker compose up -d
    ```
 2. **浏览器强制刷新**：`Ctrl + Shift + R`（Windows/Linux）或 `Cmd + Shift + R`（Mac），或清除 localhost 的缓存/站点数据后再打开 http://localhost 。
@@ -102,10 +108,10 @@ docker compose up -d --build
 - **3) 验证**
 
 ```bash
-curl http://localhost/healthz
+curl -s -o /dev/null -w '%{http_code}' http://localhost
 ```
 
-期望返回 **HTTP 200**，并且 JSON 内 `postgres.ok=true`、`redis.ok=true`。
+期望输出 **200**。
 
 ### 备份与恢复
 
@@ -129,47 +135,17 @@ sh scripts/restore.sh /data/cyber-ops-hub/backup/<your>.dump
 
 ### 本地开发与测试（不依赖 Docker）
 
-- **后端 API（Express，端口 4000）**
-
-```bash
-cd server && npm install && node index.js
-```
-
-验证：`curl http://localhost:4000/api/stats` 应返回 200 和 JSON。
-
-- **前端（Next.js，端口 3001）**
+- **Next.js SIEM（端口 3001）**
 
 ```bash
 npm install && npm run dev
 ```
 
-验证：`curl http://localhost:3001/healthz`（需配置 `DATABASE_URL`、`REDIS_URL` 或见下）、`curl http://localhost:3001/api/stream`。
+验证：打开 **http://localhost:3001** 或 `curl http://localhost:3001`（SIEM 单服务无需 DATABASE_URL/REDIS_URL）。
 
-- **本地 .env**  
-在项目根目录创建 `.env.local` 或 `.env`，至少包含：
+### Docker 启动说明
 
-```env
-DATABASE_URL=postgresql://用户:密码@localhost:5432/cyber_ops_hub
-REDIS_URL=redis://localhost:6379
-```
-
-前端与迁移脚本会优先读取 `.env.local`，再读 `.env`。
-
-### Docker 构建修复说明（后端无法启动时）
-
-若之前 **后端镜像构建失败** 或 **前端镜像构建失败**，已做如下修复：
-
-1. **Dockerfile.backend**  
-   - 在 builder 阶段增加 `COPY index.js ./`，保证镜像内包含入口文件。  
-   - 移除了不存在的 `mockData.js` 拷贝（数据已内联在 `server/index.js`）。
-
-2. **Dockerfile.frontend**  
-   - builder 阶段改为执行 `npm ci`（不再使用 `npm ci --only=production`），以便安装 devDependencies，保证 `npm run build` 能成功。
-
-3. **docker-compose.yml**  
-   - 为 `frontend` 服务增加 `DATABASE_URL`、`REDIS_URL` 环境变量（来自 `.env`），并增加对 `postgres`、`redis` 的 `depends_on`（健康后再启动），使访问 `http://localhost/healthz` 时能正确检测 PG/Redis。
-
-**首次用 Docker 启动前** 请先执行 `sh scripts/init.sh` 生成 `.env`（或手动创建含 `POSTGRES_PASSWORD`、`DATABASE_URL`、`REDIS_URL` 的 `.env`），再执行：
+**首次用 Docker 启动前** 可执行 `sh scripts/init.sh` 生成 `.env`（仅需 SERVER_IP，SIEM 单服务无需数据库），再执行：
 
 ```bash
 docker compose up -d --build

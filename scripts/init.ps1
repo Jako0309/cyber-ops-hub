@@ -16,8 +16,8 @@ function New-RandomPassword {
     -join ((1..$Length) | ForEach-Object { $chars[(Get-Random -Maximum $chars.Length)] })
 }
 
-Write-Host "[init] project: $RootDir" -ForegroundColor Cyan
-$ServerIP = Read-Host "请输入 SERVER_IP（用于写入 .env，直接回车则用 127.0.0.1）"
+Write-Host ('[init] project: ' + $RootDir) -ForegroundColor Cyan
+$ServerIP = Read-Host "SERVER_IP for .env (Enter = 127.0.0.1)"
 if ([string]::IsNullOrWhiteSpace($ServerIP)) { $ServerIP = "127.0.0.1" }
 
 $JWT_SECRET = New-RandomBase64 -Bytes 48
@@ -27,7 +27,7 @@ $POSTGRES_PASSWORD = New-RandomPassword -Length 32
 if (Test-Path $EnvFile) {
     $ts = Get-Date -Format "yyyyMMdd-HHmmss"
     Copy-Item $EnvFile "$EnvFile.bak.$ts"
-    Write-Host "[init] backup existing .env -> .env.bak.$ts" -ForegroundColor Yellow
+    Write-Host ('[init] backup existing .env -> .env.bak.' + $ts) -ForegroundColor Yellow
 }
 
 $content = @"
@@ -48,5 +48,5 @@ NEXT_TELEMETRY_DISABLED=1
 "@
 Set-Content -Path $EnvFile -Value $content -Encoding UTF8 -NoNewline
 $null = (Get-Item $EnvFile).Attributes -band 'ReadOnly'; try { (Get-Item $EnvFile).Attributes = 'Normal' } catch {}
-Write-Host "[init] wrote: $EnvFile" -ForegroundColor Green
-Write-Host "接下来可运行: docker compose up -d --build" -ForegroundColor Cyan
+Write-Host ('[init] wrote: ' + $EnvFile) -ForegroundColor Green
+Write-Host "Next: docker compose up -d --build" -ForegroundColor Cyan

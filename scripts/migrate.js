@@ -57,8 +57,8 @@ async function connectWithRetry(pool, { attempts, delayMs }) {
 async function main() {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
-    console.error('[migrate] DATABASE_URL is missing');
-    process.exit(1);
+    console.log('[migrate] skip (no DATABASE_URL, SIEM mock-only)');
+    process.exit(0);
   }
 
   const pool = new Pool({

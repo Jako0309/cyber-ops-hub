@@ -115,8 +115,7 @@ docker compose up -d --build
 ### 六、验证
 
 - 浏览器访问：**http://134.175.18.6**
-- 健康检查：`curl http://134.175.18.6/healthz`  
-  应返回 HTTP 200，且 JSON 中 `postgres.ok=true`、`redis.ok=true`。
+- 访问首页或健康检查：打开 **http://134.175.18.6** 或 `curl http://134.175.18.6` 应返回 HTTP 200。
 
 ### 七、后续更新代码后重新部署
 
